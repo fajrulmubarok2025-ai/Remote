@@ -1,0 +1,6 @@
+{
+  "name": "Kendali",
+  "description": "Aplikasi remote universal untuk mengontrol TV, AC, kipas angin, lampu pintar, audio, proyektor, dan set-top box dari satu layar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#111214" />
+  <rect x="28" y="28" width="456" height="456" rx="88" stroke="#262930" stroke-width="6" />
+  <!-- Minimal Braun-inspired remote body -->
+  <rect x="168" y="106" width="176" height="300" rx="44" fill="#1C1F24" stroke="#2E323B" stroke-width="8" />
+  <!-- IR emitter bar -->
+  <rect x="220" y="138" width="72" height="10" rx="5" fill="#F95738" />
+  <!-- Power / dial ring -->
+  <circle cx="256" cy="238" r="46" fill="#14161A" stroke="#363B45" stroke-width="8" />
+  <circle cx="256" cy="238" r="14" fill="#F95738" />
+  <!-- Tactile button dots -->
+  <circle cx="222" cy="322" r="12" fill="#4B515E" />
+  <circle cx="290" cy="322" r="12" fill="#4B515E" />
+  <circle cx="222" cy="362" r="12" fill="#4B515E" />
+  <circle cx="290" cy="362" r="12" fill="#4B515E" />
+</svg>
