@@ -125,7 +125,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
           </div>
 
           {/* Samsung One UI Widget Frame */}
-          <div className="rounded-[2rem] bg-zinc-200/70 dark:bg-[#0D0F12] [.amoled_&]:dark:bg-[#050506] border border-black/10 dark:border-white/10 p-4 sm:p-5 space-y-4">
+          <div className="rounded-[2rem] bg-zinc-200/70 dark:bg-[#0D0F12] amoled:bg-[#050506] border border-black/10 dark:border-white/10 p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                 <span className="font-semibold text-zinc-900 dark:text-zinc-100">Kendali</span>
@@ -162,8 +162,8 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
                     settings.widgetLayout === 'row' ? 'min-w-[144px] shrink-0' : ''
                   } ${
                     dev.power
-                      ? 'bg-white dark:bg-[#1B1E24] [.amoled_&]:dark:bg-[#121418] border-[#F95738]/40'
-                      : 'bg-white/75 dark:bg-[#15171B] [.amoled_&]:dark:bg-[#0A0B0D] border-black/8 dark:border-white/8'
+                      ? 'bg-white dark:bg-[#1B1E24] amoled:bg-[#121418] border-[#F95738]/40'
+                      : 'bg-white/75 dark:bg-[#15171B] amoled:bg-[#0A0B0D] border-black/8 dark:border-white/8'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -212,7 +212,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
           </div>
 
           {/* Toggle Mini Widget inside Remote Tab */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-4 flex items-center justify-between gap-4">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-4 flex items-center justify-between gap-4">
             <div>
               <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Tampilkan Widget Mini di Layar Remote
@@ -240,7 +240,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
           </div>
 
           {/* Samsung Galaxy A15 Home Screen Guide */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2.5">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2.5">
             <div className="flex items-center gap-2.5">
               <Smartphone className="w-5 h-5 text-[#F95738] shrink-0" />
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -258,7 +258,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
 
         {/* Right: Pin Device Selector & Deep Link Copy */}
         <aside className="lg:col-span-5 space-y-5">
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
             <div className="px-5 py-4 border-b border-black/6 dark:border-white/6 flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Pilih Perangkat Widget
@@ -322,7 +322,7 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
           </div>
 
           {/* Scenario Deep Link Shortcuts */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
             <div className="px-5 py-4 border-b border-black/6 dark:border-white/6">
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 Tautan Pintasan Skenario

@@ -131,7 +131,7 @@ export const DeviceFormModal: React.FC<DeviceFormModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/10 dark:border-white/10 overflow-hidden shadow-2xl"
+        className="w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/10 dark:border-white/10 overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile grab handle */}

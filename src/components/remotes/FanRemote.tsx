@@ -29,7 +29,7 @@ export const FanRemote: React.FC<FanRemoteProps> = ({ device, onCommand }) => {
   return (
     <div className="space-y-6">
       {/* Minimal Geometric Fan Blade Preview */}
-      <div className="rounded-3xl bg-zinc-100 dark:bg-[#121417] border border-black/8 dark:border-white/8 py-7 px-4 flex flex-col items-center justify-center">
+      <div className="rounded-3xl bg-zinc-100 dark:bg-[#121417] amoled:bg-[#050608] border border-black/8 dark:border-white/8 py-6 px-4 flex flex-col items-center justify-center">
         <div
           className="relative w-36 h-36 rounded-full border-2 border-zinc-300 dark:border-zinc-700 flex items-center justify-center"
           style={
@@ -73,6 +73,7 @@ export const FanRemote: React.FC<FanRemoteProps> = ({ device, onCommand }) => {
       {/* Power Row */}
       <PowerButton
         power={power}
+        className="w-full"
         label={power ? 'Matikan Kipas' : 'Nyalakan Kipas'}
         onToggle={() => onCommand(power ? 'Daya Mati' : 'Daya Nyala', undefined, true)}
       />

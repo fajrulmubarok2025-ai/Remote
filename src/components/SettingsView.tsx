@@ -68,10 +68,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Left Column: Battery Saver, In-Place Updates, Install, Preferences */}
         <div className="space-y-5">
           {/* In-Place App Update Card (No Uninstall Needed) */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-zinc-100 dark:bg-[#22252B] [.amoled_&]:dark:bg-[#14161A] text-zinc-900 dark:text-zinc-100 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-zinc-100 dark:bg-[#22252B] amoled:bg-[#14161A] text-zinc-900 dark:text-zinc-100 flex items-center justify-center shrink-0">
                   <RefreshCw className={`w-5 h-5 ${appUpdate.checking ? 'animate-spin' : ''}`} />
                 </div>
                 <div className="min-w-0">
@@ -123,7 +123,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Battery Saver Settings */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-4">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 {batteryIcon}
@@ -202,7 +202,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Install as App (PWA) Card */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
             <div className="flex items-start gap-3">
               <div className="w-11 h-11 rounded-2xl bg-[#F95738]/12 text-[#E04427] dark:text-[#FF7457] flex items-center justify-center shrink-0">
                 <Smartphone className="w-5 h-5" />
@@ -269,7 +269,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Toggles */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 divide-y divide-black/6 dark:divide-white/6">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 divide-y divide-black/6 dark:divide-white/6">
             <div className="p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 {settings.theme === 'dark' ? (
@@ -356,7 +356,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           {/* Hardware Controls Info */}
-          <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2">
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2">
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Catatan Koneksi Fisik
             </h2>
@@ -369,7 +369,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* Right Column: Command History Log */}
-        <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
+        <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 overflow-hidden">
           <div className="px-5 py-4 border-b border-black/6 dark:border-white/6 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

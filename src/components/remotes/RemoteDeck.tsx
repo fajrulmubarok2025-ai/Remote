@@ -1,4 +1,5 @@
-import React from 'react';
+import { QrCode } from 'lucide-react';
+import React, { useCallback } from 'react';
 import { CATEGORY_LABELS } from '../../data/presets';
 import type { ElectronicDevice } from '../../types/remote';
 import { DeviceIcon } from '../DeviceIcon';
@@ -22,28 +23,38 @@ interface RemoteDeckProps {
     patch?: Record<string, unknown>,
     togglePower?: boolean
   ) => void;
+  onPreviewPatch?: (deviceId: string, patch: Record<string, unknown>) => void;
+  onOpenConnect?: (device: ElectronicDevice) => void;
 }
 
-export const RemoteDeck: React.FC<RemoteDeckProps> = ({
+const RemoteDeckInner: React.FC<RemoteDeckProps> = ({
   device,
   pulseKey,
   lastCode,
   showIrCodes,
   batterySaverActive = false,
   onCommand,
+  onPreviewPatch,
+  onOpenConnect,
 }) => {
-  const handle = (
-    command: string,
-    patch?: Record<string, unknown>,
-    togglePower?: boolean
-  ) => {
-    onCommand(device.id, command, patch, togglePower);
-  };
+  const handle = useCallback(
+    (command: string, patch?: Record<string, unknown>, togglePower?: boolean) => {
+      onCommand(device.id, command, patch, togglePower);
+    },
+    [device.id, onCommand]
+  );
+
+  const handlePreview = useCallback(
+    (patch: Record<string, unknown>) => {
+      onPreviewPatch?.(device.id, patch);
+    },
+    [device.id, onPreviewPatch]
+  );
 
   return (
-    <div className="relative rounded-[2rem] bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-4 sm:p-6 shadow-sm">
+    <div className="relative rounded-[1.75rem] sm:rounded-[2rem] bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-4 sm:p-6 shadow-sm">
       {/* Top IR / Signal Emitter Bar */}
-      <div className="flex flex-col items-center mb-4">
+      <div className="flex flex-col items-center mb-3.5 sm:mb-4">
         <div
           className={`relative w-20 h-1.5 rounded-full overflow-hidden ${
             batterySaverActive
@@ -65,9 +76,9 @@ export const RemoteDeck: React.FC<RemoteDeckProps> = ({
       </div>
 
       {/* Device Header inside Remote Deck */}
-      <div className="flex items-start justify-between gap-3 mb-5 pb-4 border-b border-black/6 dark:border-white/6">
+      <div className="flex items-start justify-between gap-2.5 mb-4 sm:mb-5 pb-3.5 sm:pb-4 border-b border-black/6 dark:border-white/6">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-zinc-100 dark:bg-[#22252B] [.amoled_&]:dark:bg-[#14161A] text-zinc-900 dark:text-zinc-100 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-zinc-100 dark:bg-[#22252B] amoled:bg-[#14161A] text-zinc-900 dark:text-zinc-100 flex items-center justify-center shrink-0">
             <DeviceIcon category={device.category} className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -79,20 +90,39 @@ export const RemoteDeck: React.FC<RemoteDeckProps> = ({
             </p>
           </div>
         </div>
-        <div className="text-right shrink-0">
-          <span
-            className={`text-xs font-medium ${
-              device.power
-                ? batterySaverActive
-                  ? 'text-zinc-700 dark:text-zinc-300'
-                  : 'text-[#E04427] dark:text-[#FF7457]'
-                : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            {device.power ? 'Nyala' : 'Mati'}
-          </span>
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
-            {device.webhookUrl ? 'HTTP Hub' : device.protocol}
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenConnect && (
+            <button
+              type="button"
+              onClick={() => onOpenConnect(device)}
+              aria-label={`Hubungkan ${device.name} dengan QR atau Wi-Fi`}
+              className={`remote-key min-h-[40px] px-2.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer border ${
+                device.webhookUrl
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                  : 'bg-zinc-100 dark:bg-[#22252B] text-zinc-800 dark:text-zinc-200 border-black/8 dark:border-white/8'
+              }`}
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
+                {device.webhookUrl ? 'Terhubung' : 'Hubungkan'}
+              </span>
+            </button>
+          )}
+          <div className="text-right">
+            <span
+              className={`text-xs font-medium ${
+                device.power
+                  ? batterySaverActive
+                    ? 'text-zinc-700 dark:text-zinc-300'
+                    : 'text-[#E04427] dark:text-[#FF7457]'
+                  : 'text-zinc-500 dark:text-zinc-400'
+              }`}
+            >
+              {device.power ? 'Nyala' : 'Mati'}
+            </span>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+              {device.webhookUrl ? 'Wi-Fi' : device.protocol}
+            </div>
           </div>
         </div>
       </div>
@@ -108,10 +138,18 @@ export const RemoteDeck: React.FC<RemoteDeckProps> = ({
         <FanRemote device={device as ElectronicDevice<'fan'>} onCommand={handle} />
       )}
       {device.category === 'light' && (
-        <LightRemote device={device as ElectronicDevice<'light'>} onCommand={handle} />
+        <LightRemote
+          device={device as ElectronicDevice<'light'>}
+          onCommand={handle}
+          onPreviewPatch={handlePreview}
+        />
       )}
       {device.category === 'audio' && (
-        <AudioRemote device={device as ElectronicDevice<'audio'>} onCommand={handle} />
+        <AudioRemote
+          device={device as ElectronicDevice<'audio'>}
+          onCommand={handle}
+          onPreviewPatch={handlePreview}
+        />
       )}
       {device.category === 'projector' && (
         <ProjectorRemote device={device as ElectronicDevice<'projector'>} onCommand={handle} />
@@ -122,15 +160,16 @@ export const RemoteDeck: React.FC<RemoteDeckProps> = ({
 
       {/* Optional subtle footer showing last command / IR code */}
       {showIrCodes && (device.lastCommand || lastCode) && (
-        <div className="mt-5 pt-3.5 border-t border-black/6 dark:border-white/6 flex items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="mt-4 sm:mt-5 pt-3 border-t border-black/6 dark:border-white/6 flex items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
           <span className="truncate">
-            Perintah: <span className="text-zinc-800 dark:text-zinc-200">{device.lastCommand || '—'}</span>
+            Perintah:{' '}
+            <span className="text-zinc-800 dark:text-zinc-200">{device.lastCommand || '—'}</span>
           </span>
-          {lastCode && (
-            <span className="font-mono tabular-nums shrink-0">{lastCode}</span>
-          )}
+          {lastCode && <span className="font-mono tabular-nums shrink-0">{lastCode}</span>}
         </div>
       )}
     </div>
   );
 };
+
+export const RemoteDeck = React.memo(RemoteDeckInner);

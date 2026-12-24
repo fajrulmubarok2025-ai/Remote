@@ -23,6 +23,7 @@ export function useAppUpdate(): AppUpdateState {
 
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const updateFnRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
+  const intervalRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
@@ -41,8 +42,11 @@ export function useAppUpdate(): AppUpdateState {
         registrationRef.current = registration;
         setLastCheckedAt(Date.now());
 
+        if (intervalRef.current) {
+          window.clearInterval(intervalRef.current);
+        }
         // Check for updates silently every 30 minutes while app stays open
-        window.setInterval(() => {
+        intervalRef.current = window.setInterval(() => {
           void registration.update().catch(() => {});
         }, 30 * 60 * 1000);
       },
@@ -60,6 +64,10 @@ export function useAppUpdate(): AppUpdateState {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      if (intervalRef.current) {
+        window.clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
     };
   }, []);
 

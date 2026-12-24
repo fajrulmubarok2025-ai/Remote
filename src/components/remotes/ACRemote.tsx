@@ -32,7 +32,7 @@ const FAN_SPEEDS: { id: AcFanSpeed; label: string }[] = [
   { id: 'auto', label: 'Auto' },
   { id: 'pelan', label: 'Pelan' },
   { id: 'sedang', label: 'Sedang' },
-  { id: 'kencang', label: 'Kencang' },
+  { id: 'kencang', label: 'Cepat' },
   { id: 'turbo', label: 'Turbo' },
 ];
 
@@ -60,7 +60,7 @@ export const ACRemote: React.FC<ACRemoteProps> = ({ device, onCommand }) => {
   return (
     <div className="space-y-5">
       {/* Crisp Monochrome Instrument LCD Screen */}
-      <div className="rounded-3xl bg-[#E7EAE5] dark:bg-[#101315] border border-black/10 dark:border-white/10 p-5 text-zinc-900 dark:text-zinc-100">
+      <div className="rounded-3xl bg-[#E7EAE5] dark:bg-[#101315] amoled:bg-[#050608] border border-black/10 dark:border-white/10 p-4 sm:p-5 text-zinc-900 dark:text-zinc-100">
         <div className="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
           <span>{power ? `Mode ${modeLabel}` : 'Unit Mati'}</span>
           <span>{power ? `Kipas ${fanLabel}` : 'Siaga'}</span>
@@ -147,17 +147,17 @@ export const ACRemote: React.FC<ACRemoteProps> = ({ device, onCommand }) => {
       {/* Mode selector */}
       <div>
         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Mode Operasi</div>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {MODES.map((m) => (
             <RemoteKey
               key={m.id}
               disabled={!power}
               active={power && state.mode === m.id}
               onClick={() => onCommand(`Mode ${m.label}`, { mode: m.id })}
-              className="flex-col gap-1 px-1 py-2.5 min-h-[60px] text-[11px]"
+              className="flex-col gap-1 px-0.5 py-2 min-h-[58px] text-[10px] sm:text-[11px]"
             >
               {m.icon}
-              <span>{m.label}</span>
+              <span className="truncate max-w-full">{m.label}</span>
             </RemoteKey>
           ))}
         </div>
@@ -171,14 +171,14 @@ export const ACRemote: React.FC<ACRemoteProps> = ({ device, onCommand }) => {
           </span>
           <span className="font-mono text-zinc-700 dark:text-zinc-300">{fanLabel}</span>
         </div>
-        <div className="grid grid-cols-5 gap-1.5 p-1 rounded-2xl bg-zinc-100 dark:bg-[#1E2126]">
+        <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-zinc-100 dark:bg-[#1E2126]">
           {FAN_SPEEDS.map((spd) => (
             <button
               key={spd.id}
               type="button"
               disabled={!power}
               onClick={() => onCommand(`Kipas ${spd.label}`, { fanSpeed: spd.id })}
-              className={`remote-key min-h-[44px] rounded-xl text-[11px] font-medium cursor-pointer disabled:opacity-40 whitespace-nowrap ${
+              className={`remote-key min-w-0 min-h-[44px] px-0.5 rounded-xl text-[10px] sm:text-[11px] font-medium cursor-pointer disabled:opacity-40 whitespace-nowrap truncate ${
                 power && state.fanSpeed === spd.id
                   ? 'bg-white dark:bg-[#2E323A] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'

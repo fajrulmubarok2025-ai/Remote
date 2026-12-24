@@ -27,7 +27,7 @@ export const STBRemote: React.FC<STBRemoteProps> = ({ device, onCommand }) => {
   return (
     <div className="space-y-5">
       {/* STB Readout */}
-      <div className="rounded-2xl bg-zinc-100 dark:bg-[#121417] border border-black/8 dark:border-white/8 px-4 py-3 flex items-center justify-between gap-4">
+      <div className="rounded-2xl bg-zinc-100 dark:bg-[#121417] amoled:bg-[#050608] border border-black/8 dark:border-white/8 px-4 py-3 flex items-center justify-between gap-4">
         <div>
           <div className="text-xs text-zinc-500 dark:text-zinc-400">
             {power
@@ -187,7 +187,7 @@ export const STBRemote: React.FC<STBRemoteProps> = ({ device, onCommand }) => {
         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
           Saluran Favorit
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {STB_FAVORITE_CHANNELS.map((ch) => (
             <RemoteKey
               key={ch.number}
@@ -195,10 +195,10 @@ export const STBRemote: React.FC<STBRemoteProps> = ({ device, onCommand }) => {
               disabled={!power}
               active={power && state.channel === ch.number}
               onClick={() => onCommand(`Saluran ${ch.number} (${ch.name})`, { channel: ch.number })}
-              className="flex-col gap-0.5 py-2 min-h-[48px]"
+              className="flex-col gap-0.5 py-2 px-1.5 min-h-[48px]"
             >
               <span className="font-mono text-[11px] opacity-70">{ch.number}</span>
-              <span className="text-xs">{ch.name}</span>
+              <span className="text-[11px] truncate max-w-full">{ch.name}</span>
             </RemoteKey>
           ))}
         </div>

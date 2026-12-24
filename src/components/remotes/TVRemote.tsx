@@ -51,7 +51,7 @@ export const TVRemote: React.FC<TVRemoteProps> = ({ device, onCommand }) => {
   return (
     <div className="space-y-5">
       {/* Compact LCD Readout */}
-      <div className="rounded-2xl bg-zinc-100 dark:bg-[#121417] border border-black/8 dark:border-white/8 px-4 py-3 flex items-center justify-between gap-4">
+      <div className="rounded-2xl bg-zinc-100 dark:bg-[#121417] amoled:bg-[#050608] border border-black/8 dark:border-white/8 px-4 py-3 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="text-xs text-zinc-500 dark:text-zinc-400">
             {power ? `${state.input} · ${state.lastApp || 'Siaran'}` : 'Siaga'}
@@ -145,18 +145,18 @@ export const TVRemote: React.FC<TVRemoteProps> = ({ device, onCommand }) => {
       </div>
 
       {/* Back / Home / Menu */}
-      <div className="grid grid-cols-3 gap-2.5">
-        <RemoteKey disabled={!power} onClick={() => onCommand('Kembali')}>
-          <ArrowLeft className="w-4 h-4" />
-          <span className="text-xs">Kembali</span>
+      <div className="grid grid-cols-3 gap-2">
+        <RemoteKey disabled={!power} onClick={() => onCommand('Kembali')} className="px-2">
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span className="text-xs truncate">Kembali</span>
         </RemoteKey>
-        <RemoteKey disabled={!power} onClick={() => onCommand('Beranda')}>
-          <Home className="w-4 h-4" />
-          <span className="text-xs">Beranda</span>
+        <RemoteKey disabled={!power} onClick={() => onCommand('Beranda')} className="px-2">
+          <Home className="w-4 h-4 shrink-0" />
+          <span className="text-xs truncate">Beranda</span>
         </RemoteKey>
-        <RemoteKey disabled={!power} onClick={() => onCommand('Menu')}>
-          <Menu className="w-4 h-4" />
-          <span className="text-xs">Menu</span>
+        <RemoteKey disabled={!power} onClick={() => onCommand('Menu')} className="px-2">
+          <Menu className="w-4 h-4 shrink-0" />
+          <span className="text-xs truncate">Menu</span>
         </RemoteKey>
       </div>
 
@@ -235,7 +235,7 @@ export const TVRemote: React.FC<TVRemoteProps> = ({ device, onCommand }) => {
       </div>
 
       {/* App Shortcuts */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         {TV_APPS.map((app) => (
           <RemoteKey
             key={app}
@@ -244,7 +244,7 @@ export const TVRemote: React.FC<TVRemoteProps> = ({ device, onCommand }) => {
             variant="subtle"
             active={power && state.lastApp === app}
             onClick={() => onCommand(`Buka ${app}`, { lastApp: app })}
-            className="text-xs px-2"
+            className="text-[11px] px-1 truncate"
           >
             {app}
           </RemoteKey>

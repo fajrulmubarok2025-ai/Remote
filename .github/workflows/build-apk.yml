@@ -47,6 +47,16 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Aktifkan akses Wi-Fi lokal (HTTP) & kamera QR
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "usesCleartextTraffic" "$MANIFEST"; then
+            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
+          fi
+          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' "$MANIFEST"
+          fi
+
       - name: Atur versi aplikasi agar bisa update tanpa uninstall
         run: |
           VERSION_CODE=$((100 + ${{ github.run_number }}))

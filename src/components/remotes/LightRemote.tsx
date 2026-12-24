@@ -7,6 +7,7 @@ import { PowerButton, RemoteKey } from './RemotePrimitives';
 interface LightRemoteProps {
   device: ElectronicDevice<'light'>;
   onCommand: (command: string, patch?: Partial<LightState>, togglePower?: boolean) => void;
+  onPreviewPatch?: (patch: Partial<LightState>) => void;
 }
 
 const MOOD_PRESETS: {
@@ -23,51 +24,56 @@ const MOOD_PRESETS: {
   { id: 'tidur', label: 'Tidur', brightness: 8, colorTemp: 2700, colorHex: '#FDBA74', icon: <Moon className="w-4 h-4" /> },
 ];
 
-export const LightRemote: React.FC<LightRemoteProps> = ({ device, onCommand }) => {
+export const LightRemote: React.FC<LightRemoteProps> = ({
+  device,
+  onCommand,
+  onPreviewPatch,
+}) => {
   const { power, state } = device;
   const glowOpacity = power ? Math.max(0.16, state.brightness / 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Live Ceramic Lamp Glow Preview */}
-      <div className="rounded-3xl bg-zinc-100 dark:bg-[#121417] border border-black/8 dark:border-white/8 py-7 px-5 flex flex-col items-center justify-center relative overflow-hidden">
+      <div className="rounded-3xl bg-zinc-100 dark:bg-[#121417] amoled:bg-[#050608] border border-black/8 dark:border-white/8 py-6 px-5 flex flex-col items-center justify-center relative overflow-hidden">
         <div
-          className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
+          className="absolute inset-0 transition-opacity duration-200 pointer-events-none"
           style={{
             opacity: glowOpacity * 0.28,
             background: `radial-gradient(circle at 50% 42%, ${state.colorHex}, transparent 68%)`,
           }}
         />
         <div
-          className="relative w-28 h-28 rounded-full border border-black/10 dark:border-white/15 transition-all duration-300 flex items-center justify-center"
+          className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-black/10 dark:border-white/15 flex items-center justify-center"
           style={{
             backgroundColor: power ? state.colorHex : '#27272A',
             boxShadow: power
-              ? `0 0 ${Math.round(14 + state.brightness * 0.42)}px ${state.colorHex}88`
+              ? `0 0 ${Math.round(12 + state.brightness * 0.36)}px ${state.colorHex}80`
               : 'none',
           }}
         >
           <span
-            className={`font-mono tabular-nums text-xl font-semibold ${
+            className={`font-mono tabular-nums text-lg sm:text-xl font-semibold ${
               power ? 'text-zinc-900' : 'text-zinc-400'
             }`}
           >
             {power ? `${state.brightness}%` : 'OFF'}
           </span>
         </div>
-        <div className="relative mt-4 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+        <div className="relative mt-3.5 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
           {power ? `${state.colorTemp}K · Preset ${state.preset}` : 'Lampu dimatikan'}
         </div>
       </div>
 
-      {/* Power Row */}
+      {/* Full-width Power Row */}
       <PowerButton
         power={power}
+        className="w-full"
         label={power ? 'Matikan Lampu' : 'Nyalakan Lampu'}
         onToggle={() => onCommand(power ? 'Daya Mati' : 'Daya Nyala', undefined, true)}
       />
 
-      {/* Brightness Slider */}
+      {/* Brightness Slider (live preview on drag, commit log/sound/webhook on release) */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-zinc-600 dark:text-zinc-300">Kecerahan</span>
@@ -83,8 +89,24 @@ export const LightRemote: React.FC<LightRemoteProps> = ({ device, onCommand }) =
           disabled={!power}
           onChange={(e) => {
             const val = Number(e.target.value);
-            onCommand(`Kecerahan ${val}%`, { brightness: val, preset: 'kustom' });
+            if (onPreviewPatch) {
+              onPreviewPatch({ brightness: val, preset: 'kustom' });
+            } else {
+              onCommand(`Kecerahan ${val}%`, { brightness: val, preset: 'kustom' });
+            }
           }}
+          onPointerUp={() =>
+            onCommand(`Kecerahan ${state.brightness}%`, {
+              brightness: state.brightness,
+              preset: 'kustom',
+            })
+          }
+          onTouchEnd={() =>
+            onCommand(`Kecerahan ${state.brightness}%`, {
+              brightness: state.brightness,
+              preset: 'kustom',
+            })
+          }
           className="hardware-slider w-full disabled:opacity-40"
           style={{
             background: `linear-gradient(to right, #F95738 0%, #F95738 ${state.brightness}%, rgba(128,128,128,0.28) ${state.brightness}%, rgba(128,128,128,0.28) 100%)`,
@@ -110,8 +132,26 @@ export const LightRemote: React.FC<LightRemoteProps> = ({ device, onCommand }) =
           onChange={(e) => {
             const val = Number(e.target.value);
             const hex = val < 3600 ? '#FFD7A8' : val < 4800 ? '#FFF3E0' : '#EBF4FF';
-            onCommand(`Warna ${val}K`, { colorTemp: val, colorHex: hex, preset: 'kustom' });
+            if (onPreviewPatch) {
+              onPreviewPatch({ colorTemp: val, colorHex: hex, preset: 'kustom' });
+            } else {
+              onCommand(`Warna ${val}K`, { colorTemp: val, colorHex: hex, preset: 'kustom' });
+            }
           }}
+          onPointerUp={() =>
+            onCommand(`Warna ${state.colorTemp}K`, {
+              colorTemp: state.colorTemp,
+              colorHex: state.colorHex,
+              preset: 'kustom',
+            })
+          }
+          onTouchEnd={() =>
+            onCommand(`Warna ${state.colorTemp}K`, {
+              colorTemp: state.colorTemp,
+              colorHex: state.colorHex,
+              preset: 'kustom',
+            })
+          }
           className="hardware-slider w-full disabled:opacity-40"
           style={{
             background: 'linear-gradient(to right, #FDBA74, #FEF3C7, #DBEAFE)',
@@ -140,7 +180,7 @@ export const LightRemote: React.FC<LightRemoteProps> = ({ device, onCommand }) =
                   preset: p.id,
                 })
               }
-              className="flex-col gap-1 min-h-[58px] px-2 text-xs"
+              className="flex-col gap-1 min-h-[56px] px-1 text-[11px] sm:text-xs"
             >
               {p.icon}
               <span>{p.label}</span>
@@ -152,7 +192,7 @@ export const LightRemote: React.FC<LightRemoteProps> = ({ device, onCommand }) =
       {/* Color Swatches */}
       <div>
         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">Pilihan Warna</div>
-        <div className="grid grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-6 gap-2">
           {LIGHT_COLOR_SWATCHES.map((sw) => {
             const isActive = power && state.colorHex.toLowerCase() === sw.hex.toLowerCase();
             return (

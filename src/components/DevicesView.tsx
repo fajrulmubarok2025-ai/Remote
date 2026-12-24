@@ -78,7 +78,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari TV, AC, Daikin, Samsung..."
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-2xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#F95738]"
+            className="w-full min-h-[44px] pl-10 pr-4 rounded-2xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#F95738]"
           />
         </div>
 
@@ -91,7 +91,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 roomFilter === r
                   ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-                  : 'bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 border border-black/8 dark:border-white/8 hover:text-zinc-900 dark:hover:text-zinc-100'
+                  : 'bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 border border-black/8 dark:border-white/8 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               {r}
@@ -102,7 +102,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
 
       {/* Device Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-10 text-center">
+        <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-10 text-center">
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Tidak ada perangkat yang cocok dengan pencarian Anda.
           </p>
@@ -114,7 +114,7 @@ export const DevicesView: React.FC<DevicesViewProps> = ({
             return (
               <div
                 key={device.id}
-                className={`rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border p-5 flex flex-col justify-between gap-4 transition-colors ${
+                className={`rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border p-5 flex flex-col justify-between gap-4 transition-colors ${
                   isSelected
                     ? 'border-[#F95738]/60'
                     : 'border-black/8 dark:border-white/8'

@@ -14,6 +14,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import { ConnectDeviceModal } from './components/ConnectDeviceModal';
 import { DeviceFormModal } from './components/DeviceFormModal';
 import { DeviceIcon } from './components/DeviceIcon';
 import { DevicesView } from './components/DevicesView';
@@ -90,9 +91,12 @@ export default function App() {
   const [lastCode, setLastCode] = useState<string | undefined>(undefined);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDevice, setEditingDevice] = useState<ElectronicDevice | null>(null);
+  const [connectDevice, setConnectDevice] = useState<ElectronicDevice | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const deepLinkHandledRef = useRef(false);
+  const devicesRef = useRef<ElectronicDevice[]>(devices);
+  devicesRef.current = devices;
 
   const battery = useBatteryStatus();
   const appUpdate = useAppUpdate();
@@ -139,18 +143,22 @@ export default function App() {
     }
   }, [settings.theme, settings.amoledBlack, batterySaverActive]);
 
-  // Persist to localStorage
+  // Debounced persistence to localStorage keeps taps & slider drags 90Hz smooth on mobile
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.devices, devices);
+    const id = window.setTimeout(() => saveToStorage(STORAGE_KEYS.devices, devices), 180);
+    return () => window.clearTimeout(id);
   }, [devices]);
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.scenarios, scenarios);
+    const id = window.setTimeout(() => saveToStorage(STORAGE_KEYS.scenarios, scenarios), 180);
+    return () => window.clearTimeout(id);
   }, [scenarios]);
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.logs, logs);
+    const id = window.setTimeout(() => saveToStorage(STORAGE_KEYS.logs, logs), 260);
+    return () => window.clearTimeout(id);
   }, [logs]);
   useEffect(() => {
-    saveToStorage(STORAGE_KEYS.settings, settings);
+    const id = window.setTimeout(() => saveToStorage(STORAGE_KEYS.settings, settings), 120);
+    return () => window.clearTimeout(id);
   }, [settings]);
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.activeId, activeDeviceId);
@@ -189,6 +197,19 @@ export default function App() {
     [logs, activeDevice]
   );
 
+  const handlePreviewPatch = useCallback(
+    (deviceId: string, patch: Record<string, unknown>) => {
+      setDevices((prev) =>
+        prev.map((d) =>
+          d.id === deviceId
+            ? { ...d, state: { ...d.state, ...patch } as ElectronicDevice['state'] }
+            : d
+        )
+      );
+    },
+    []
+  );
+
   const handleCommand = useCallback(
     (
       deviceId: string,
@@ -196,7 +217,7 @@ export default function App() {
       patch?: Record<string, unknown>,
       togglePower?: boolean
     ) => {
-      const target = devices.find((d) => d.id === deviceId);
+      const target = devicesRef.current.find((d) => d.id === deviceId);
       if (!target) return;
 
       if (settings.soundEnabled) {
@@ -255,16 +276,16 @@ export default function App() {
         });
       }
     },
-    [devices, settings.soundEnabled, settings.hapticEnabled, batterySaverActive, showToast]
+    [settings.soundEnabled, settings.hapticEnabled, batterySaverActive, showToast]
   );
 
   const handleTogglePowerById = useCallback(
     (deviceId: string) => {
-      const target = devices.find((d) => d.id === deviceId);
+      const target = devicesRef.current.find((d) => d.id === deviceId);
       if (!target) return;
       handleCommand(deviceId, target.power ? 'Daya Mati' : 'Daya Nyala', undefined, true);
     },
-    [devices, handleCommand]
+    [handleCommand]
   );
 
   const handleRunScenario = useCallback(
@@ -317,13 +338,16 @@ export default function App() {
     if (devParam && devices.some((d) => d.id === devParam)) {
       setActiveDeviceId(devParam);
       setActiveTab('remote');
+      window.history.replaceState({}, '', window.location.pathname);
     } else if (sceneParam) {
       const targetScene = scenarios.find((s) => s.id === sceneParam);
       if (targetScene) {
         handleRunScenario(targetScene);
       }
+      window.history.replaceState({}, '', window.location.pathname);
     } else if (tabParam && NAV_ITEMS.some((i) => i.id === tabParam)) {
       setActiveTab(tabParam);
+      window.history.replaceState({}, '', window.location.pathname);
     }
   }, [devices, scenarios, handleRunScenario]);
 
@@ -399,6 +423,19 @@ export default function App() {
     if (target) showToast(`${target.name} dihapus`);
   };
 
+  const handleSaveConnection = useCallback(
+    (
+      deviceId: string,
+      patch: Partial<Pick<ElectronicDevice, 'brand' | 'protocol' | 'webhookUrl' | 'webhookMethod'>>
+    ) => {
+      setDevices((prev) =>
+        prev.map((d) => (d.id === deviceId ? { ...d, ...patch } : d))
+      );
+      showToast('Koneksi perangkat disimpan');
+    },
+    [showToast]
+  );
+
   const handleResetAllData = () => {
     setDevices(INITIAL_DEVICES);
     setScenarios(INITIAL_SCENARIOS);
@@ -409,9 +446,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F3F4F6] dark:bg-[#111214] [.amoled_&]:dark:bg-[#000000] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-dvh bg-[#F3F4F6] dark:bg-[#111214] amoled:bg-[#000000] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
       {/* Top Bar — strict 3-zone contract */}
-      <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/85 dark:bg-[#111214]/85 [.amoled_&]:dark:bg-[#000000]/90 backdrop-blur-md border-b border-black/8 dark:border-white/8 pt-safe">
+      <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/85 dark:bg-[#111214]/85 amoled:bg-[#000000]/90 backdrop-blur-md border-b border-black/8 dark:border-white/8 pt-safe">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-6">
           {/* Zone 1: Single-line Brand wordmark */}
           <a
@@ -464,7 +501,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5 pb-24 md:pb-12 space-y-4">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-12 space-y-4">
         {/* Seamless In-Place App Update Banner (no uninstall needed) */}
         {appUpdate.updateAvailable && (
           <div className="rounded-2xl bg-zinc-900 dark:bg-[#1C1F26] border border-[#F95738]/40 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -526,8 +563,8 @@ export default function App() {
                       dev.power
                         ? batterySaverActive
                           ? 'bg-zinc-200 dark:bg-[#1E2025] border-black/10 dark:border-white/15 text-zinc-900 dark:text-zinc-100'
-                          : 'bg-white dark:bg-[#1A1D22] [.amoled_&]:dark:bg-[#0D0E12] border-[#F95738]/45 text-[#E04427] dark:text-[#FF7457]'
-                        : 'bg-white/70 dark:bg-[#14161A] [.amoled_&]:dark:bg-[#07080A] border-black/6 dark:border-white/6 text-zinc-500 dark:text-zinc-400'
+                          : 'bg-white dark:bg-[#1A1D22] amoled:bg-[#0D0E12] border-[#F95738]/45 text-[#E04427] dark:text-[#FF7457]'
+                        : 'bg-white/70 dark:bg-[#14161A] amoled:bg-[#07080A] border-black/6 dark:border-white/6 text-zinc-500 dark:text-zinc-400'
                     }`}
                   >
                     <DeviceIcon category={dev.category} className="w-4 h-4" />
@@ -551,7 +588,7 @@ export default function App() {
                     className={`remote-key inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-2xl text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border ${
                       selected
                         ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-transparent'
-                        : 'bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] text-zinc-700 dark:text-zinc-300 border-black/8 dark:border-white/8'
+                        : 'bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] text-zinc-700 dark:text-zinc-300 border-black/8 dark:border-white/8'
                     }`}
                   >
                     <DeviceIcon category={dev.category} className="w-4 h-4" />
@@ -562,7 +599,7 @@ export default function App() {
             </div>
 
             {devices.length === 0 ? (
-              <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-12 text-center space-y-4">
+              <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-12 text-center space-y-4">
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   Belum ada perangkat elektronik tersimpan.
                 </p>
@@ -601,7 +638,7 @@ export default function App() {
                         className={`min-h-[34px] px-2.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
                           roomFilter === r
                             ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-                            : 'bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 border border-black/8 dark:border-white/8'
+                            : 'bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] text-zinc-600 dark:text-zinc-400 border border-black/8 dark:border-white/8'
                         }`}
                       >
                         {r}
@@ -609,14 +646,14 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 divide-y divide-black/6 dark:divide-white/6 overflow-hidden">
+                  <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 divide-y divide-black/6 dark:divide-white/6 overflow-hidden">
                     {sidebarDevices.map((dev) => {
                       const selected = activeDevice?.id === dev.id;
                       return (
                         <div
                           key={dev.id}
                           className={`p-3 flex items-center justify-between gap-2 transition-colors ${
-                            selected ? 'bg-zinc-100/90 dark:bg-[#22252B] [.amoled_&]:dark:bg-[#14161A]' : 'hover:bg-zinc-50 dark:hover:bg-white/[0.03]'
+                            selected ? 'bg-zinc-100/90 dark:bg-[#22252B] amoled:bg-[#14161A]' : 'hover:bg-zinc-50 dark:hover:bg-white/[0.03]'
                           }`}
                         >
                           <button
@@ -673,6 +710,8 @@ export default function App() {
                       showIrCodes={settings.showIrCodes}
                       batterySaverActive={batterySaverActive}
                       onCommand={handleCommand}
+                      onPreviewPatch={handlePreviewPatch}
+                      onOpenConnect={(dev) => setConnectDevice(dev)}
                     />
                   )}
                 </section>
@@ -680,22 +719,31 @@ export default function App() {
                 {/* Right Panel: Device Details, Quick Scenarios & Install Prompt */}
                 <aside className="lg:col-span-4 space-y-5">
                   {activeDevice && (
-                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-4">
+                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-4">
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                           Detail Perangkat
                         </h2>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingDevice(activeDevice);
-                            setModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl bg-zinc-100 dark:bg-[#22252B] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-[#2B2F37] cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConnectDevice(activeDevice)}
+                            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl bg-[#F95738] text-white text-xs font-medium hover:bg-[#e44a2c] cursor-pointer"
+                          >
+                            <span>Hubungkan</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingDevice(activeDevice);
+                              setModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl bg-zinc-100 dark:bg-[#22252B] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-[#2B2F37] cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        </div>
                       </div>
 
                       <dl className="divide-y divide-black/6 dark:divide-white/6 text-xs">
@@ -734,7 +782,7 @@ export default function App() {
                   )}
 
                   {/* Quick Scenarios */}
-                  <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
+                  <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         Skenario Cepat
@@ -753,7 +801,7 @@ export default function App() {
                           key={sc.id}
                           type="button"
                           onClick={() => handleRunScenario(sc)}
-                          className="remote-key min-h-[48px] px-3 py-2.5 rounded-2xl bg-zinc-100 dark:bg-[#22252B] [.amoled_&]:dark:bg-[#14161A] hover:bg-zinc-200 dark:hover:bg-[#2B2F37] text-left flex items-center justify-between gap-2 cursor-pointer"
+                          className="remote-key min-h-[48px] px-3 py-2.5 rounded-2xl bg-zinc-100 dark:bg-[#22252B] amoled:bg-[#14161A] hover:bg-zinc-200 dark:hover:bg-[#2B2F37] text-left flex items-center justify-between gap-2 cursor-pointer"
                         >
                           <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
                             {sc.name}
@@ -766,7 +814,7 @@ export default function App() {
 
                   {/* Recent Device Activity */}
                   {recentDeviceLogs.length > 0 && (
-                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2.5">
+                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                           Perintah Terakhir
@@ -796,7 +844,7 @@ export default function App() {
 
                   {/* In-App PWA Install Prompt (shown only when browser offers install) */}
                   {!isInstalled && isInstallable && (
-                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 flex items-center justify-between gap-3">
+                    <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                           Pasang Aplikasi
@@ -894,7 +942,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Tab Bar (5 tabs tailored for Galaxy A15 360px–412px) */}
       <nav
         aria-label="Navigasi utama"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/92 dark:bg-[#141619]/92 [.amoled_&]:dark:bg-[#000000]/95 backdrop-blur-md border-t border-black/8 dark:border-white/8"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 pb-safe bg-white/92 dark:bg-[#141619]/92 amoled:bg-[#000000]/95 backdrop-blur-md border-t border-black/8 dark:border-white/8"
       >
         <div className="grid grid-cols-5 h-full items-center">
           {NAV_ITEMS.map((item) => {
@@ -930,6 +978,14 @@ export default function App() {
           setEditingDevice(null);
         }}
         onSave={handleSaveDevice}
+      />
+
+      {/* Easy Connect TV / QR / Wi-Fi Modal */}
+      <ConnectDeviceModal
+        open={Boolean(connectDevice)}
+        device={connectDevice}
+        onClose={() => setConnectDevice(null)}
+        onSaveConnection={handleSaveConnection}
       />
 
       {/* Offline Status Banner */}

@@ -91,7 +91,7 @@ export const ScenariosView: React.FC<ScenariosViewProps> = ({
         {scenarios.map((scene) => (
           <div
             key={scene.id}
-            className="rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 flex flex-col justify-between gap-5"
+            className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 flex flex-col justify-between gap-5"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
@@ -149,7 +149,7 @@ export const ScenariosView: React.FC<ScenariosViewProps> = ({
           onClick={() => setCreating(false)}
         >
           <div
-            className="w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#181A1E] [.amoled_&]:dark:bg-[#0B0C0E] border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden"
+            className="w-full sm:max-w-lg max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-black/6 dark:border-white/6">
