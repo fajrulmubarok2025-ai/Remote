@@ -6,7 +6,11 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const rawBase = process.env.VITE_BASE_PATH || '/';
+  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -14,7 +18,7 @@ export default defineConfig(() => {
         registerType: 'prompt',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Kendali — Remote Semua Elektronik',
           short_name: 'Kendali',
           description:
@@ -23,25 +27,25 @@ export default defineConfig(() => {
           background_color: '#000000',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           lang: 'id',
           categories: ['utilities', 'lifestyle'],
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -52,29 +56,29 @@ export default defineConfig(() => {
               name: 'Remote TV',
               short_name: 'TV',
               description: 'Buka kontrol TV Ruang Tamu',
-              url: '/?device=dev-tv-tamu',
-              icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+              url: `${base}?device=dev-tv-tamu`,
+              icons: [{ src: `${base}pwa-192x192.png`, sizes: '192x192' }],
             },
             {
               name: 'Remote AC',
               short_name: 'AC',
               description: 'Atur suhu AC Kamar Tidur',
-              url: '/?device=dev-ac-kamar',
-              icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+              url: `${base}?device=dev-ac-kamar`,
+              icons: [{ src: `${base}pwa-192x192.png`, sizes: '192x192' }],
             },
             {
               name: 'Matikan Semua',
               short_name: 'Mati Semua',
               description: 'Jalankan skenario Keluar Rumah',
-              url: '/?scene=scene-away',
-              icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+              url: `${base}?scene=scene-away`,
+              icons: [{ src: `${base}pwa-192x192.png`, sizes: '192x192' }],
             },
             {
               name: 'Widget Cepat',
               short_name: 'Widget',
               description: 'Buka widget kontrol cepat',
-              url: '/?tab=widget',
-              icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+              url: `${base}?tab=widget`,
+              icons: [{ src: `${base}pwa-192x192.png`, sizes: '192x192' }],
             },
           ],
         },

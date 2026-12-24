@@ -1,0 +1,8 @@
+{
+  "appId": "com.kendali.remote",
+  "appName": "Kendali",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

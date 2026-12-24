@@ -56,7 +56,10 @@ export const WidgetView: React.FC<WidgetViewProps> = ({
   };
 
   const copyShortcutUrl = async (id: string, query: string) => {
-    const url = `${window.location.origin}/${query}`;
+    const basePath = window.location.pathname.endsWith('/')
+      ? window.location.pathname
+      : `${window.location.pathname}/`;
+    const url = `${window.location.origin}${basePath}${query}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(id);
