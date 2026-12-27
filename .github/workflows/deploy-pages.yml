@@ -40,6 +40,8 @@ jobs:
 
       - name: Konfigurasi GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Unggah hasil build Pages
         uses: actions/upload-pages-artifact@v3
