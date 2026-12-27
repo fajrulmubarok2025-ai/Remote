@@ -10,8 +10,6 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -152,7 +150,7 @@ public class KendaliDiscoveryPlugin extends Plugin {
         final String method = call.getString("method", "GET");
         final String body = call.getString("body", null);
         final int timeoutMs = Math.max(800, Math.min(8000, call.getInt("timeoutMs", 3500)));
-        final JSONObject headers = call.getObject("headers", new JSONObject());
+        final JSObject headers = call.getObject("headers", new JSObject());
 
         if (urlStr == null || urlStr.isEmpty()) {
             call.reject("URL kosong");
