@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   BatteryCharging,
   BatteryLow,
   BatteryMedium,
   Download,
+  FileDown,
+  FileUp,
+  Hand,
   Moon,
   RefreshCw,
   RotateCcw,
   Smartphone,
   Sun,
+  SunMedium,
   Trash2,
   Vibrate,
   Volume2,
@@ -27,6 +31,8 @@ interface SettingsViewProps {
   appUpdate: AppUpdateState;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onClearLogs: () => void;
+  onExportData: () => void;
+  onImportData: (rawJson: string) => boolean;
   onResetAllData: () => void;
 }
 
@@ -40,10 +46,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   appUpdate,
   onUpdateSettings,
   onClearLogs,
+  onExportData,
+  onImportData,
   onResetAllData,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const batteryIcon = battery.charging ? (
     <BatteryCharging className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -333,26 +344,129 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(v) => onUpdateSettings({ showIrCodes: v })}
             />
 
+            <ToggleRow
+              icon={<SunMedium className="w-5 h-5 text-zinc-500" />}
+              title="Layar Tetap Menyala"
+              subtitle="Cegah layar Galaxy A15 mati saat tab Remote terbuka."
+              checked={settings.keepScreenAwake}
+              onChange={(v) => onUpdateSettings({ keepScreenAwake: v })}
+            />
+
+            <ToggleRow
+              icon={<Hand className="w-5 h-5 text-zinc-500" />}
+              title="Mode Satu Tangan"
+              subtitle="Layout remote lebih ringkas agar mudah dijangkau jempol."
+              checked={settings.oneHandMode}
+              onChange={(v) => onUpdateSettings({ oneHandMode: v })}
+            />
+
             <div className="p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <RotateCcw className="w-5 h-5 text-zinc-500" />
-                <div>
+              <div className="flex items-center gap-3 min-w-0">
+                <RotateCcw className="w-5 h-5 text-zinc-500 shrink-0" />
+                <div className="min-w-0">
                   <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                     Reset Data Lokal
                   </div>
                   <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Kembalikan daftar perangkat &amp; skenario ke bawaan awal.
+                    {confirmReset
+                      ? 'Yakin hapus semua perangkat & kembalikan bawaan?'
+                      : 'Kembalikan daftar perangkat & skenario ke bawaan awal.'}
                   </div>
                 </div>
               </div>
+              {confirmReset ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-[#22252B] text-zinc-700 dark:text-zinc-300 text-xs font-medium cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetAllData();
+                      setConfirmReset(false);
+                    }}
+                    className="min-h-[38px] px-3 rounded-xl bg-red-600 text-white text-xs font-medium cursor-pointer"
+                  >
+                    Ya, Reset
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="min-h-[40px] px-3.5 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-medium hover:bg-red-500/20 cursor-pointer shrink-0"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Backup & Restore JSON */}
+          <div className="rounded-3xl bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-5 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                Backup &amp; Pulihkan Data
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                Simpan semua daftar TV, alamat IP bridge, skenario, dan setelan ke file JSON agar mudah dipindahkan ke HP lain.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={onResetAllData}
-                className="min-h-[40px] px-3.5 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-medium hover:bg-red-500/20 cursor-pointer"
+                onClick={() => {
+                  onExportData();
+                  setBackupMessage({ ok: true, text: 'File backup JSON berhasil diunduh.' });
+                }}
+                className="min-h-[44px] rounded-2xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                Reset
+                <FileDown className="w-4 h-4" />
+                <span>Export JSON</span>
               </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className="min-h-[44px] rounded-2xl bg-zinc-100 dark:bg-[#22252B] text-zinc-900 dark:text-zinc-100 text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <FileUp className="w-4 h-4" />
+                <span>Import JSON</span>
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  void file.text().then((text) => {
+                    const ok = onImportData(text);
+                    setBackupMessage(
+                      ok
+                        ? { ok: true, text: 'Data backup berhasil dipulihkan.' }
+                        : { ok: false, text: 'File JSON tidak valid atau bukan backup Kendali.' }
+                    );
+                  });
+                  e.target.value = '';
+                }}
+              />
             </div>
+            {backupMessage && (
+              <p
+                className={`text-xs font-medium ${
+                  backupMessage.ok
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-red-600 dark:text-red-400'
+                }`}
+              >
+                {backupMessage.text}
+              </p>
+            )}
           </div>
 
           {/* Hardware Controls Info */}
@@ -361,9 +475,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Catatan Koneksi Fisik
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-              Samsung Galaxy A15 tidak memiliki sensor IR Blaster bawaan dan browser tidak mengakses
-              hardware IR langsung. Masukkan URL bridge lokal (ESP32 IR Blaster, Tasmota, atau Home
-              Assistant) pada menu Edit Perangkat agar tombol mengontrol perangkat fisik melalui Wi-Fi.
+              Samsung Galaxy A15 tidak memiliki IR Blaster bawaan. Untuk kontrol TV/AC/kipas biasa,
+              hubungkan ke <strong>Tasmota IR</strong>, <strong>ESP32 IR</strong>, atau{' '}
+              <strong>Home Assistant</strong>. Untuk Smart TV Samsung/LG, gunakan mode{' '}
+              <strong>WebSocket (WS)</strong> di dalam APK Android agar bisa pairing langsung lewat
+              Wi-Fi tanpa dibatasi browser.
             </p>
           </div>
         </div>

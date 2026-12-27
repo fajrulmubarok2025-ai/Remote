@@ -32,6 +32,7 @@ import {
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { useBatteryStatus } from './hooks/useBattery';
 import { usePWAInstall } from './hooks/usePWA';
+import { useWakeLock } from './hooks/useWakeLock';
 import type {
   AppSettings,
   CommandLog,
@@ -41,9 +42,11 @@ import type {
 } from './types/remote';
 import {
   dispatchWebhookCommand,
+  downloadBackupJson,
   formatClock,
   generateIrCode,
   loadFromStorage,
+  parseBackupJson,
   playTactileClick,
   saveToStorage,
   triggerHaptic,
@@ -101,6 +104,7 @@ export default function App() {
   const battery = useBatteryStatus();
   const appUpdate = useAppUpdate();
   const { isInstallable, isInstalled, install } = usePWAInstall();
+  useWakeLock(settings.keepScreenAwake && activeTab === 'remote');
 
   const batterySaverActive = useMemo(() => {
     if (settings.batterySaverMode === 'on') return true;
@@ -181,12 +185,16 @@ export default function App() {
     return ['Semua', ...unique];
   }, [devices]);
 
+  const sortedDevices = useMemo(() => {
+    return [...devices].sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)));
+  }, [devices]);
+
   const sidebarDevices = useMemo(
     () =>
       roomFilter === 'Semua'
-        ? devices
-        : devices.filter((d) => d.room === roomFilter),
-    [devices, roomFilter]
+        ? sortedDevices
+        : sortedDevices.filter((d) => d.room === roomFilter),
+    [sortedDevices, roomFilter]
   );
 
   const recentDeviceLogs = useMemo(
@@ -263,6 +271,11 @@ export default function App() {
 
       if (updatedDevice.webhookUrl) {
         void dispatchWebhookCommand(updatedDevice, command, code).then((res) => {
+          if (res.newToken) {
+            setDevices((prev) =>
+              prev.map((d) => (d.id === deviceId ? { ...d, wsToken: res.newToken } : d))
+            );
+          }
           setLogs((prev) =>
             prev.map((entry) =>
               entry.id === logId
@@ -294,23 +307,36 @@ export default function App() {
       if (settings.hapticEnabled && !batterySaverActive) triggerHaptic(28);
 
       const now = Date.now();
-      setDevices((prev) =>
-        prev.map((dev) => {
-          const action = scenario.actions.find((a) => a.deviceId === dev.id);
-          if (!action) return dev;
-          return {
-            ...dev,
-            power: action.power,
-            lastCommand: `Skenario: ${scenario.name}`,
-            lastCommandAt: now,
-            state: action.patch
-              ? ({ ...dev.state, ...action.patch } as ElectronicDevice['state'])
-              : dev.state,
-          };
-        })
-      );
+      const updatedTargets: { device: ElectronicDevice; command: string; code: string; logId: string }[] = [];
 
-      const logEntry: CommandLog = {
+      const nextDevices = devicesRef.current.map((dev) => {
+        const action = scenario.actions.find((a) => a.deviceId === dev.id);
+        if (!action) return dev;
+        const command = `${scenario.name}: ${action.power ? 'Nyala' : 'Mati'}`;
+        const code = generateIrCode(dev.irAddress, command);
+        const updated: ElectronicDevice = {
+          ...dev,
+          power: action.power,
+          lastCommand: `Skenario: ${scenario.name}`,
+          lastCommandAt: now,
+          state: action.patch
+            ? ({ ...dev.state, ...action.patch } as ElectronicDevice['state'])
+            : dev.state,
+        };
+        if (updated.webhookUrl) {
+          updatedTargets.push({
+            device: updated,
+            command,
+            code,
+            logId: `log-scene-${now}-${dev.id}`,
+          });
+        }
+        return updated;
+      });
+
+      setDevices(nextDevices);
+
+      const macroLog: CommandLog = {
         id: `log-scene-${now}`,
         timestamp: now,
         deviceId: 'scenario',
@@ -319,9 +345,43 @@ export default function App() {
         code: 'MACRO',
         status: 'lokal',
       };
-      setLogs((prev) => [logEntry, ...prev].slice(0, 60));
+
+      const dispatchLogs: CommandLog[] = updatedTargets.map((t) => ({
+        id: t.logId,
+        timestamp: now,
+        deviceId: t.device.id,
+        deviceName: t.device.name,
+        command: t.command,
+        code: t.code,
+        status: 'lokal',
+      }));
+
+      setLogs((prev) => [...dispatchLogs, macroLog, ...prev].slice(0, 60));
       setPulseKey((k) => k + 1);
-      showToast(`Skenario "${scenario.name}" dijalankan`);
+
+      let failedCount = 0;
+      if (updatedTargets.length > 0) {
+        void Promise.all(
+          updatedTargets.map(async (t) => {
+            const res = await dispatchWebhookCommand(t.device, t.command, t.code);
+            if (res.status === 'gagal') failedCount += 1;
+            setLogs((prev) =>
+              prev.map((entry) =>
+                entry.id === t.logId
+                  ? { ...entry, status: res.status, detail: res.detail }
+                  : entry
+              )
+            );
+          })
+        ).then(() => {
+          if (failedCount > 0) {
+            showToast(`Skenario selesai (${failedCount} perangkat gagal dijangkau)`);
+          }
+        });
+        showToast(`Skenario "${scenario.name}" dikirim ke ${updatedTargets.length} hub`);
+      } else {
+        showToast(`Skenario "${scenario.name}" dijalankan (lokal)`);
+      }
     },
     [settings.soundEnabled, settings.hapticEnabled, batterySaverActive, showToast]
   );
@@ -426,12 +486,61 @@ export default function App() {
   const handleSaveConnection = useCallback(
     (
       deviceId: string,
-      patch: Partial<Pick<ElectronicDevice, 'brand' | 'protocol' | 'webhookUrl' | 'webhookMethod'>>
+      patch: Partial<
+        Pick<
+          ElectronicDevice,
+          'brand' | 'protocol' | 'webhookUrl' | 'webhookMethod' | 'bridgeType' | 'testUrl'
+        >
+      >
     ) => {
       setDevices((prev) =>
         prev.map((d) => (d.id === deviceId ? { ...d, ...patch } : d))
       );
-      showToast('Koneksi perangkat disimpan');
+      showToast(patch.webhookUrl ? 'Koneksi perangkat disimpan' : 'Koneksi diputus (mode lokal)');
+    },
+    [showToast]
+  );
+
+  const handleToggleFavorite = useCallback((deviceId: string) => {
+    setDevices((prev) =>
+      prev.map((d) => (d.id === deviceId ? { ...d, favorite: !d.favorite } : d))
+    );
+  }, []);
+
+  const handleMoveDevice = useCallback((deviceId: string, direction: 'up' | 'down') => {
+    setDevices((prev) => {
+      const idx = prev.findIndex((d) => d.id === deviceId);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(targetIdx, 0, item);
+      return copy;
+    });
+  }, []);
+
+  const handleExportData = useCallback(() => {
+    downloadBackupJson({
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      devices: devicesRef.current,
+      scenarios,
+      settings,
+    });
+    showToast('Backup JSON diunduh');
+  }, [scenarios, settings, showToast]);
+
+  const handleImportData = useCallback(
+    (rawJson: string): boolean => {
+      const parsed = parseBackupJson(rawJson);
+      if (!parsed) return false;
+      setDevices(parsed.devices);
+      setScenarios(parsed.scenarios);
+      setSettings((prev) => ({ ...prev, ...parsed.settings }));
+      if (parsed.devices[0]) setActiveDeviceId(parsed.devices[0].id);
+      showToast(`Backup dipulihkan (${parsed.devices.length} perangkat)`);
+      return true;
     },
     [showToast]
   );
@@ -578,7 +687,7 @@ export default function App() {
 
             {/* Mobile Horizontal Device Switcher */}
             <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              {devices.map((dev) => {
+              {sortedDevices.map((dev) => {
                 const selected = activeDevice?.id === dev.id;
                 return (
                   <button
@@ -709,6 +818,7 @@ export default function App() {
                       lastCode={lastCode}
                       showIrCodes={settings.showIrCodes}
                       batterySaverActive={batterySaverActive}
+                      oneHandMode={settings.oneHandMode}
                       onCommand={handleCommand}
                       onPreviewPatch={handlePreviewPatch}
                       onOpenConnect={(dev) => setConnectDevice(dev)}
@@ -871,13 +981,16 @@ export default function App() {
 
         {activeTab === 'perangkat' && (
           <DevicesView
-            devices={devices}
+            devices={sortedDevices}
             activeDeviceId={activeDeviceId}
             onSelectRemote={(id) => {
               setActiveDeviceId(id);
               setActiveTab('remote');
             }}
             onTogglePower={handleTogglePowerById}
+            onToggleFavorite={handleToggleFavorite}
+            onMoveDevice={handleMoveDevice}
+            onOpenConnect={(dev) => setConnectDevice(dev)}
             onAddNew={() => {
               setEditingDevice(null);
               setModalOpen(true);
@@ -934,6 +1047,8 @@ export default function App() {
               setLogs([]);
               showToast('Riwayat dibersihkan');
             }}
+            onExportData={handleExportData}
+            onImportData={handleImportData}
             onResetAllData={handleResetAllData}
           />
         )}
@@ -983,9 +1098,13 @@ export default function App() {
       {/* Easy Connect TV / QR / Wi-Fi Modal */}
       <ConnectDeviceModal
         open={Boolean(connectDevice)}
-        device={connectDevice}
+        device={connectDevice ? devices.find((d) => d.id === connectDevice.id) || connectDevice : null}
         onClose={() => setConnectDevice(null)}
         onSaveConnection={handleSaveConnection}
+        onQuickTestCommand={(deviceId, command, togglePower) => {
+          handleCommand(deviceId, command, undefined, togglePower);
+          showToast(`Mengirim tes: ${command}`);
+        }}
       />
 
       {/* Offline Status Banner */}

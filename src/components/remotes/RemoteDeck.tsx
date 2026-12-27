@@ -2,6 +2,7 @@ import { QrCode } from 'lucide-react';
 import React, { useCallback } from 'react';
 import { CATEGORY_LABELS } from '../../data/presets';
 import type { ElectronicDevice } from '../../types/remote';
+import { getConnectionLabel, isDeviceConnected } from '../../utils/hardware';
 import { DeviceIcon } from '../DeviceIcon';
 import { ACRemote } from './ACRemote';
 import { AudioRemote } from './AudioRemote';
@@ -17,6 +18,7 @@ interface RemoteDeckProps {
   lastCode?: string;
   showIrCodes: boolean;
   batterySaverActive?: boolean;
+  oneHandMode?: boolean;
   onCommand: (
     deviceId: string,
     command: string,
@@ -33,10 +35,14 @@ const RemoteDeckInner: React.FC<RemoteDeckProps> = ({
   lastCode,
   showIrCodes,
   batterySaverActive = false,
+  oneHandMode = false,
   onCommand,
   onPreviewPatch,
   onOpenConnect,
 }) => {
+  const connected = isDeviceConnected(device);
+  const connectionLabel = getConnectionLabel(device);
+
   const handle = useCallback(
     (command: string, patch?: Record<string, unknown>, togglePower?: boolean) => {
       onCommand(device.id, command, patch, togglePower);
@@ -52,9 +58,13 @@ const RemoteDeckInner: React.FC<RemoteDeckProps> = ({
   );
 
   return (
-    <div className="relative rounded-[1.75rem] sm:rounded-[2rem] bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 p-4 sm:p-6 shadow-sm">
+    <div
+      className={`relative rounded-[1.75rem] sm:rounded-[2rem] bg-white dark:bg-[#181A1E] amoled:bg-[#0B0C0E] border border-black/8 dark:border-white/8 shadow-sm ${
+        oneHandMode ? 'p-3.5 sm:p-5 max-w-[356px] mx-auto' : 'p-4 sm:p-6'
+      }`}
+    >
       {/* Top IR / Signal Emitter Bar */}
-      <div className="flex flex-col items-center mb-3.5 sm:mb-4">
+      <div className={`flex flex-col items-center ${oneHandMode ? 'mb-2.5' : 'mb-3.5 sm:mb-4'}`}>
         <div
           className={`relative w-20 h-1.5 rounded-full overflow-hidden ${
             batterySaverActive
@@ -97,14 +107,14 @@ const RemoteDeckInner: React.FC<RemoteDeckProps> = ({
               onClick={() => onOpenConnect(device)}
               aria-label={`Hubungkan ${device.name} dengan QR atau Wi-Fi`}
               className={`remote-key min-h-[40px] px-2.5 rounded-xl inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer border ${
-                device.webhookUrl
+                connected
                   ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
                   : 'bg-zinc-100 dark:bg-[#22252B] text-zinc-800 dark:text-zinc-200 border-black/8 dark:border-white/8'
               }`}
             >
               <QrCode className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">
-                {device.webhookUrl ? 'Terhubung' : 'Hubungkan'}
+                {connected ? 'Terhubung' : 'Hubungkan'}
               </span>
             </button>
           )}
@@ -120,8 +130,14 @@ const RemoteDeckInner: React.FC<RemoteDeckProps> = ({
             >
               {device.power ? 'Nyala' : 'Mati'}
             </span>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
-              {device.webhookUrl ? 'Wi-Fi' : device.protocol}
+            <div
+              className={`text-[10px] font-medium whitespace-nowrap ${
+                connected
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-zinc-500 dark:text-zinc-400'
+              }`}
+            >
+              {connected ? connectionLabel : 'Simulasi'}
             </div>
           </div>
         </div>

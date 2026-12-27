@@ -306,12 +306,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   amoledBlack: true,
   soundEnabled: true,
   hapticEnabled: true,
-  showIrCodes: true,
+  showIrCodes: false,
   batterySaverMode: 'auto',
   batteryThreshold: 20,
   showMiniWidget: true,
   widgetDeviceIds: ['dev-tv-tamu', 'dev-ac-kamar', 'dev-fan-keluarga', 'dev-light-kerja'],
   widgetLayout: 'grid',
+  keepScreenAwake: false,
+  oneHandMode: false,
 };
 
 export const LIGHT_COLOR_SWATCHES = [

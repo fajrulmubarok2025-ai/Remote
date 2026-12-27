@@ -47,20 +47,85 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Aktifkan akses Wi-Fi lokal (HTTP) & kamera QR
+      - name: Pasang Plugin SSDP, Widget One UI, & Izin Wi-Fi/Kamera
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "usesCleartextTraffic" "$MANIFEST"; then
-            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
-          fi
-          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
-            sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' "$MANIFEST"
-          fi
+          python3 - <<'PY'
+          import os, shutil, pathlib, re
+
+          pkg_dir = pathlib.Path("android/app/src/main/java/com/kendali/remote")
+          res_layout = pathlib.Path("android/app/src/main/res/layout")
+          res_xml = pathlib.Path("android/app/src/main/res/xml")
+          res_drawable = pathlib.Path("android/app/src/main/res/drawable")
+
+          for d in (pkg_dir, res_layout, res_xml, res_drawable):
+              d.mkdir(parents=True, exist_ok=True)
+
+          shutil.copy("android-extras/KendaliDiscoveryPlugin.java", pkg_dir / "KendaliDiscoveryPlugin.java")
+          shutil.copy("android-extras/KendaliWidgetProvider.java", pkg_dir / "KendaliWidgetProvider.java")
+          shutil.copy("android-extras/kendali_widget.xml", res_layout / "kendali_widget.xml")
+          shutil.copy("android-extras/kendali_widget_info.xml", res_xml / "kendali_widget_info.xml")
+          shutil.copy("android-extras/widget_bg.xml", res_drawable / "widget_bg.xml")
+          shutil.copy("android-extras/widget_btn.xml", res_drawable / "widget_btn.xml")
+
+          # Register custom SSDP + native HTTP plugin before super.onCreate in MainActivity
+          main_activity = pkg_dir / "MainActivity.java"
+          main_activity.write_text("""package com.kendali.remote;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(KendaliDiscoveryPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """, encoding="utf-8")
+
+          # Safely patch AndroidManifest.xml with cleartext HTTP, permissions, and AppWidget receiver
+          manifest_path = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest_path.read_text(encoding="utf-8")
+
+          if "usesCleartextTraffic" not in xml:
+              xml = xml.replace("<application ", '<application android:usesCleartextTraffic="true" ', 1)
+
+          perms = [
+              "android.permission.CAMERA",
+              "android.permission.ACCESS_WIFI_STATE",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+          ]
+          missing_perms = [
+              f'    <uses-permission android:name="{p}" />'
+              for p in perms
+              if p not in xml
+          ]
+          if missing_perms:
+              xml = xml.replace("<application", "\n".join(missing_perms) + "\n    <application", 1)
+
+          if "KendaliWidgetProvider" not in xml:
+              receiver = """        <receiver
+                      android:name=".KendaliWidgetProvider"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/kendali_widget_info" />
+                  </receiver>
+          """
+              xml = xml.replace("</application>", receiver + "    </application>", 1)
+
+          manifest_path.write_text(xml, encoding="utf-8")
+          print("Android extras & manifest patched successfully.")
+          PY
 
       - name: Atur versi aplikasi agar bisa update tanpa uninstall
         run: |
           VERSION_CODE=$((100 + ${{ github.run_number }}))
-          VERSION_NAME="1.1.${{ github.run_number }}"
+          VERSION_NAME="1.2.${{ github.run_number }}"
           sed -i "s/versionCode [0-9]*/versionCode ${VERSION_CODE}/g" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/g" android/app/build.gradle
           echo "APK Version: ${VERSION_NAME} (code ${VERSION_CODE})"
@@ -80,11 +145,11 @@ jobs:
       - name: Salin APK dengan nama versi
         run: |
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/Kendali-v1.1.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-apk/Kendali-v1.2.${{ github.run_number }}.apk"
 
       - name: Unggah APK ke Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Kendali-Android-APK-v1.1.${{ github.run_number }}
+          name: Kendali-Android-APK-v1.2.${{ github.run_number }}
           path: release-apk/*.apk
           retention-days: 30

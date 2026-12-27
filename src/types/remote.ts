@@ -89,6 +89,14 @@ export type DeviceStateMap = {
   stb: STBState;
 };
 
+export type BridgeType =
+  | 'custom'
+  | 'tasmota'
+  | 'esp'
+  | 'homeassistant'
+  | 'samsung_ws'
+  | 'lg_ws';
+
 export interface ElectronicDevice<C extends DeviceCategory = DeviceCategory> {
   id: string;
   name: string;
@@ -100,6 +108,10 @@ export interface ElectronicDevice<C extends DeviceCategory = DeviceCategory> {
   power: boolean;
   webhookUrl?: string;
   webhookMethod?: 'POST' | 'GET';
+  bridgeType?: BridgeType;
+  testUrl?: string;
+  wsToken?: string;
+  favorite?: boolean;
   irAddress: string;
   lastCommand?: string;
   lastCommandAt?: number;
@@ -149,6 +161,16 @@ export interface AppSettings {
   showMiniWidget: boolean;
   widgetDeviceIds: string[];
   widgetLayout: 'grid' | 'row';
+  keepScreenAwake: boolean;
+  oneHandMode: boolean;
+}
+
+export interface BackupPayload {
+  version: number;
+  exportedAt: string;
+  devices: ElectronicDevice[];
+  scenarios: Scenario[];
+  settings: Partial<AppSettings>;
 }
 
 export type NavTab = 'remote' | 'perangkat' | 'skenario' | 'widget' | 'pengaturan';
